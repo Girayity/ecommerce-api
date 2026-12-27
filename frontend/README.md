@@ -38,6 +38,23 @@ npm.cmd test
 npm.cmd run build
 ```
 
+Tarayıcı E2E testleri için Docker Desktop çalışıyor olmalı. İlk kurulumda
+Chromium'u indir, ardından testi çalıştır.
+
+```powershell
+npx.cmd playwright install chromium
+npm.cmd run test:e2e
+```
+
+Test komutu ayrı ve geçici bir Compose projesi oluşturur. Test sonunda
+yalnızca bu projeye ait container, volume ve yerel imajları kaldırır.
+Varsayılan test portları 15173 ve 18000'dir. Gerekirse `E2E_WEB_PORT` ve
+`E2E_API_PORT` ortam değişkenleriyle değiştirebilirsin.
+
+Testler katalogdan sepete, sipariş oluşturmaya ve sipariş detayına kadar
+olan akışı ve sepetten ürün kaldırmayı doğrular. Başarısız testlerin
+izleri `test-results/` altında tutulur.
+
 Katalog, arama, kategori filtresi, sıralama ve sayfalama bulunuyor.
 Ürün görselleri için temsili simgeler kullanılıyor.
 

@@ -11,6 +11,43 @@ frontend/   React ve Vite
 .github/    GitHub Actions test akışı
 ```
 
+## Docker Compose ile çalıştırma
+
+Docker ve Compose çalışır durumda olmalı. Proje kökünde
+
+```powershell
+docker compose up --build
+```
+
+Arayüz [http://localhost:5173](http://localhost:5173), Swagger
+[http://localhost:8000/docs](http://localhost:8000/docs) adresindedir.
+Compose ayrı bir PostgreSQL veritabanı oluşturur ve backend başlarken
+migration'ları uygular. Yerel `backend/.env` dosyası Docker imajına alınmaz.
+Veriler `postgres_data` adlı volume içinde tutulur.
+
+Yerel geliştirme sunucuları aynı portları kullanıyorsa önce onları durdur
+veya farklı portlar seç
+
+```powershell
+$env:API_PORT = "8001"
+$env:WEB_PORT = "5174"
+docker compose up --build
+```
+
+Bu durumda arayüz `http://localhost:5174` adresindedir.
+Servisleri durdurmak için `Ctrl+C`, ardından `docker compose down` kullan.
+Normal `down` işlemi veritabanı volume'unu korur. Compose içindeki
+veritabanı bilgileri yerel geliştirme içindir.
+
+Boş kataloğa örnek ürünler eklemek için
+
+```powershell
+docker compose exec backend python -m app.seed_demo
+```
+
+Komut mevcut örnek ürünleri değiştirmez ve tekrar çalıştırıldığında
+aynı kayıtları yeniden eklemez.
+
 ## Windows üzerinde çalıştırma
 
 Python, Node.js ve PostgreSQL kurulu olmalı. Proje kökünde PowerShell aç.
@@ -62,6 +99,9 @@ npm.cmd run build
 
 GitHub Actions her push ve pull request için backend testlerini, PostgreSQL E2E
 testlerini ve frontend testleriyle derlemeyi çalıştırır.
+
+Playwright tarayıcı testleri de ayrı bir Compose ortamında çalışır.
+Kurulum ve çalıştırma adımları `frontend/README.md` içindedir.
 
 Backend ayrıntıları ve migration açıklamaları `backend/README.md` içinde,
 arayüz ayrıntıları `frontend/README.md` içindedir.
