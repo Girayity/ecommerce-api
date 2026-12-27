@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { getOrder, listOrders, statusLabel } from "./orderApi.js";
+import { getOrder, listOrders, statusLabel, updateOrderStatus } from "./orderApi.js";
+import { nextStatuses } from "./orderTracking.js";
 
 const LIMIT = 10;
 const STATUSES = ["pending", "processing", "shipped", "delivered", "cancelled"];
@@ -19,6 +20,21 @@ export default function OrdersPanel({ money, initialOrderId }) {
   const [listState, setListState] = useState("loading");
   const [detailState, setDetailState] = useState("idle");
   const [retry, setRetry] = useState(0);
+  const [updateError, setUpdateError] = useState("");
+  const [updating, setUpdating] = useState(false);
+
+  async function changeStatus(next) {
+    if (!detail || updating) return;
+    setUpdating(true); setUpdateError("");
+    try {
+      const updated = await updateOrderStatus(detail.id, next);
+      setDetail(updated);
+      setOrders((items) => status && updated.status !== status
+        ? items.filter((item) => item.id !== updated.id)
+        : items.map((item) => item.id === updated.id ? updated : item));
+    } catch (error) { setUpdateError(error.message || "Durum güncellenemedi."); }
+    finally { setUpdating(false); }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -30,6 +46,7 @@ export default function OrdersPanel({ money, initialOrderId }) {
   }, [page, status, retry]);
 
   useEffect(() => {
+    setUpdateError("");
     if (!selected) { setDetail(null); setDetailState("idle"); return; }
     const controller = new AbortController();
     setDetailState("loading");
@@ -73,6 +90,11 @@ export default function OrdersPanel({ money, initialOrderId }) {
       {detailState === "ready" && detail && <aside className="order-detail">
         <div className="detail-heading"><h3>Sipariş #{detail.id} detayı</h3><button onClick={() => setSelected(null)}>Kapat</button></div>
         <span className={"status-badge status-" + detail.status}>{statusLabel(detail.status)}</span>
+        <div className="order-status-actions">
+          {nextStatuses(detail.status).map((next) => <button key={next} disabled={updating}
+            onClick={() => changeStatus(next)}>{statusLabel(next)} olarak güncelle</button>)}
+        </div>
+        {updateError && <p className="support-error" role="alert">{updateError}</p>}
         {detail.items.map((item, index) => <div className="detail-item" key={index}>
           <span>{item.product_name} · {item.quantity} adet</span>
           <strong>{money.format(Number(item.unit_price) * item.quantity)}</strong>

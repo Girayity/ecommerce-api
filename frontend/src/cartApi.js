@@ -30,6 +30,11 @@ export function removeCartItem(cartId, productId, fetcher = fetch) {
   return apiRequest(`/api/carts/${cartId}/items/${productId}`, { method: "DELETE" }, fetcher);
 }
 
-export function checkoutCart(cartId, fetcher = fetch) {
-  return apiRequest(`/api/carts/${cartId}/checkout`, { method: "POST" }, fetcher);
+export function checkoutCart(cartId, fetcher = fetch, paymentMethod = null) {
+  const options = paymentMethod ? {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ payment_method: paymentMethod }),
+  } : { method: "POST" };
+  return apiRequest(`/api/carts/${cartId}/checkout`, options, fetcher);
 }

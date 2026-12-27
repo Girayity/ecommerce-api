@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { checkoutCart, createCart, getCart, removeCartItem, setItemQuantity } from "./cartApi.js";
+import { rememberOrder } from "./orderHistory.js";
 
 const STORAGE_KEY = "mercek-cart-id";
 
@@ -18,7 +19,7 @@ function forgetId() {
   try { localStorage.removeItem(STORAGE_KEY); } catch { /* Storage may be unavailable. */ }
 }
 
-export function useCart() {
+export function useCart(profileName = "") {
   const [savedId] = useState(readId);
   const [cart, setCart] = useState(null);
   const [loading, setLoading] = useState(Boolean(savedId));
@@ -75,14 +76,16 @@ export function useCart() {
     });
   }
 
-  function checkout() {
+  function checkout(paymentMethod) {
     return run(async () => {
       if (!cart || !cart.items.length) return;
-      const order = await checkoutCart(cart.id);
+      const order = await checkoutCart(cart.id, fetch, paymentMethod);
+      rememberOrder(order.id, undefined, profileName);
       setCart({ id: cart.id, items: [], total: "0.00" });
       setOrderId(order.id);
     });
   }
 
-  return { cart, loading, busy, error, orderId, add, change, checkout, clearError: () => setError("") };
+  return { cart, loading, busy, error, orderId, add, change, checkout,
+    clearError: () => setError(""), clearOrder: () => setOrderId(null) };
 }

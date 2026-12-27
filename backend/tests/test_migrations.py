@@ -33,6 +33,7 @@ def test_upgrade_matches_models_and_downgrade_removes_tables():
             assert set(inspect(connection).get_table_names()) == {
                 "alembic_version", "categories", "products", "carts", "cart_items",
                 "orders", "order_items",
+                "support_threads", "support_messages",
             }
             context = MigrationContext.configure(connection)
             assert compare_metadata(context, Base.metadata) == []

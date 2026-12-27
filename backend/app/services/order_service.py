@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Cart, CartItem, Product, Order, OrderItem
-from app.schemas import OrderItemRead, OrderRead, OrderStatus
+from app.schemas import OrderItemRead, OrderRead, OrderStatus, PaymentMethod
 from app.services.date_ranges import utc_date_bounds
 
 def order_view(order: Order, db: Session, items: list[OrderItem] | None = None) -> OrderRead:
@@ -17,13 +17,14 @@ def order_view(order: Order, db: Session, items: list[OrderItem] | None = None) 
         ).all()
     return OrderRead(
         id=order.id, total=order.total, created_at=order.created_at, status=order.status,
+        payment_method=order.payment_method,
         items=[OrderItemRead(
             product_id=item.product_id, product_name=item.product_name,
             unit_price=item.unit_price, quantity=item.quantity,
         ) for item in items],
     )
 
-def checkout(cart_id: int, db: Session):
+def checkout(cart_id: int, db: Session, payment_method: PaymentMethod | None = None):
     cart = db.get(Cart, cart_id, with_for_update=True)
     if cart is None:
         raise HTTPException(status_code=404, detail="Sepet bulunamadı")
@@ -43,7 +44,7 @@ def checkout(cart_id: int, db: Session):
             raise HTTPException(status_code=409, detail="Ürün bulunamadı veya stok yetersiz")
 
     total = sum((by_id[item.product_id].price * item.quantity for item in items), Decimal("0.00"))
-    order = Order(total=total)
+    order = Order(total=total, payment_method=payment_method)
     db.add(order)
     db.flush()
     for item in items:

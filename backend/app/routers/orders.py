@@ -4,15 +4,15 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.schemas import OrderRead, OrderStatus, OrderStatusUpdate
+from app.schemas import CheckoutRequest, OrderRead, OrderStatus, OrderStatusUpdate
 from app.services import order_service
 
 router = APIRouter(tags=["orders"])
 
 
 @router.post("/carts/{cart_id}/checkout", response_model=OrderRead, status_code=201)
-def checkout(cart_id: int, db: Session = Depends(get_db)):
-    return order_service.checkout(cart_id, db)
+def checkout(cart_id: int, data: CheckoutRequest | None = None, db: Session = Depends(get_db)):
+    return order_service.checkout(cart_id, db, data.payment_method if data else None)
 
 
 @router.get("/orders", response_model=list[OrderRead])

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "./cartApi.js";
 
-export default function CartPanel({ cart, busy, loading, change, checkout, money, onCatalog }) {
+export default function CartPanel({ cart, busy, loading, change, onCheckout, money, onCatalog }) {
   const [products, setProducts] = useState({});
   const items = cart?.items;
 
@@ -48,7 +48,7 @@ export default function CartPanel({ cart, busy, loading, change, checkout, money
           <aside className="cart-summary">
             <h3>Sipariş özeti</h3>
             <div className="summary-total"><span>Toplam</span><strong>{money.format(Number(cart.total))}</strong></div>
-            <button className="primary-button" disabled={busy} onClick={checkout}>Sipariş oluştur</button>
+            <button className="primary-button" disabled={busy} onClick={onCheckout}>Ödemeye geç</button>
             <button disabled={busy} onClick={onCatalog}>Alışverişe devam et</button>
           </aside>
         </div>}

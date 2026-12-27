@@ -1,8 +1,20 @@
+from decimal import Decimal
+
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
 from app.models import Base, Category, Product
 from app.seed_demo import seed_demo
+
+
+def test_demo_catalog_has_varied_categories_and_products():
+    from app.seed_demo import DEMO_CATALOG
+
+    assert len(DEMO_CATALOG) >= 7
+    products = [product for group in DEMO_CATALOG.values() for product in group]
+    assert len(products) >= 30
+    assert len({name for name, _, _, _ in products}) == len(products)
+    assert all(description and Decimal(price) > 0 and stock >= 0 for _, description, price, stock in products)
 
 
 def test_seed_demo_is_repeatable_and_preserves_existing_products():

@@ -21,3 +21,9 @@ export function listOrders({ page = 1, limit = 10, status = "" } = {}, fetcher =
 export function getOrder(id, fetcher = fetch) {
   return apiRequest("/api/orders/" + id, {}, fetcher);
 }
+
+export function updateOrderStatus(id, status, fetcher = fetch) {
+  return apiRequest(`/api/orders/${id}/status`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }),
+  }, fetcher);
+}

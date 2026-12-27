@@ -1,7 +1,7 @@
 from decimal import Decimal
 from datetime import datetime
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 class CategoryCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
@@ -62,6 +62,11 @@ class OrderItemRead(BaseModel):
 
 
 OrderStatus = Literal["pending", "processing", "shipped", "delivered", "cancelled"]
+PaymentMethod = Literal["demo_card", "cash_on_delivery"]
+
+
+class CheckoutRequest(BaseModel):
+    payment_method: PaymentMethod
 
 
 class OrderStatusUpdate(BaseModel):
@@ -72,6 +77,7 @@ class OrderRead(BaseModel):
     id: int
     total: Decimal
     status: OrderStatus
+    payment_method: PaymentMethod | None = None
     created_at: datetime
     items: list[OrderItemRead]
 
@@ -88,3 +94,37 @@ class LowStockItem(BaseModel):
     name: str
     stock: int
     category_id: int
+
+
+class SupportThreadCreate(BaseModel):
+    name: str = Field(default="Misafir", min_length=1, max_length=60)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def trim_name(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class SupportMessageCreate(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("body", mode="before")
+    @classmethod
+    def trim_body(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class SupportMessageRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    sender: Literal["customer", "agent"]
+    body: str
+    created_at: datetime
+
+
+class SupportThreadRead(BaseModel):
+    id: int
+    name: str
+    created_at: datetime
+    messages: list[SupportMessageRead]

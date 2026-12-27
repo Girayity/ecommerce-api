@@ -1,50 +1,86 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { productQuery } from "./productQuery.js";
 import { useCart } from "./useCart.js";
 import CartPanel from "./CartPanel.jsx";
+import CheckoutPanel from "./CheckoutPanel.jsx";
+import OrderConfirmation from "./OrderConfirmation.jsx";
+import CustomerOrders from "./CustomerOrders.jsx";
+import AccountPanel from "./AccountPanel.jsx";
+import StoreFooter from "./StoreFooter.jsx";
+import InfoPage from "./InfoPage.jsx";
+import SupportWidget from "./SupportWidget.jsx";
+import SupportDesk from "./SupportDesk.jsx";
+import ProductAdmin from "./ProductAdmin.jsx";
+import FavoritesPanel from "./FavoritesPanel.jsx";
+import ProductDetail from "./ProductDetail.jsx";
+import { productIdFromPath, productPath } from "./productRoute.js";
+import { readFavorites, saveFavorites, toggleFavoriteIds } from "./favorites.js";
+import { clearDemoProfile, readDemoProfile, saveDemoProfile } from "./demoProfile.js";
+import { copyGuestOrders } from "./orderHistory.js";
 import OrdersPanel from "./OrdersPanel.jsx";
 import ReportsPanel from "./ReportsPanel.jsx";
+import ProductArt from "./ProductArt.jsx";
+import StoreHero from "./StoreHero.jsx";
+import StoreIcon from "./StoreIcon.jsx";
 
 const money = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
 const PAGE_SIZE = 12;
 
-function Icon({ name, size = 20 }) {
-  const paths = {
-    box: <><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9M8 5.3l8 4.5"/></>,
-    search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></>,
-    grid: <><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>,
-    arrow: <path d="m9 18 6-6-6-6"/>,
-  };
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+function Brand() {
+  return <span className="brand"><span className="brand-icon"><StoreIcon name="logo" size={25}/></span>
+    <span>Mercek <small>STORE</small></span></span>;
 }
 
-function ProductCard({ product, categoryName, index, onAdd, disabled, inCart }) {
-  return (
-    <article className="product-card">
-      <div className={"product-art tone-" + (index % 4)}>
-        <span className="art-ring" />
-        <Icon name="box" size={62} />
-      </div>
-      <div className="card-content">
-        <div className="category-label">{categoryName || "Kategori"}</div>
-        <h3>{product.name}</h3>
-        <p>{product.description || "Ürün açıklaması henüz eklenmedi."}</p>
-        <div className="card-bottom">
-          <strong>{money.format(Number(product.price))}</strong>
-          <span className={product.stock > 0 ? "stock" : "stock empty"}>{product.stock > 0 ? "Stokta " + product.stock : "Tükendi"}</span>
-        </div>
-        <button className="primary-button add-button" disabled={disabled || product.stock <= inCart} onClick={() => onAdd(product.id)}>
-          {product.stock <= inCart ? "Stok sınırına ulaşıldı" : "Sepete ekle"}
+function ProductCard({ product, categoryName, index, onAdd, disabled, inCart, favorite, onFavorite }) {
+  return <article className="product-card">
+    <div className={"product-art tone-" + (index % 4)}>
+      <a className="product-art-link" href={productPath(product.id)} aria-label={product.name + " detayını aç"}><ProductArt name={product.name}/></a>
+      <span className={"availability " + (product.stock > 0 ? "" : "unavailable")}>
+        <i/> {product.stock > 0 ? "Stokta" : "Tükendi"}
+      </span>
+      <button className={"favorite-button " + (favorite ? "is-favorite" : "")} aria-pressed={favorite}
+        aria-label={product.name + (favorite ? " favorilerden çıkar" : " favorilere ekle")}
+        onClick={() => onFavorite(product.id)}><StoreIcon name="heart" size={19}/></button>
+    </div>
+    <div className="card-content">
+      <div className="category-label">{categoryName || "Kategori"}</div>
+      <h3><a className="product-name-link" href={productPath(product.id)}>{product.name}</a></h3>
+      <p>{product.description || "Ürün açıklaması henüz eklenmedi."}</p>
+      <div className="card-bottom">
+        <strong>{money.format(Number(product.price))}</strong>
+        <button className="add-button primary-button" disabled={disabled || product.stock <= inCart} onClick={() => onAdd(product.id)}>
+          <StoreIcon name="plus" size={16}/>{product.stock <= inCart ? "Stok sınırı" : "Sepete ekle"}
         </button>
       </div>
-    </article>
-  );
+    </div>
+  </article>;
 }
 
-export default function App() {
-  const cart = useCart();
-  const [view, setView] = useState("catalog");
-  const [selectedOrderId, setSelectedOrderId] = useState(null);
+function AdminApp() {
+  const [view, setView] = useState("reports");
+  return <>
+    <header className="topbar"><div className="shell header-inner">
+      <div className="admin-brand"><Brand/><span className="admin-label">Yönetim</span></div>
+      <nav className="header-nav" aria-label="Yönetim menüsü">
+        <button className={view === "reports" ? "nav-active" : ""} onClick={() => setView("reports")}>Raporlar</button>
+        <button className={view === "orders" ? "nav-active" : ""} onClick={() => setView("orders")}>Siparişler</button>
+        <button className={view === "products" ? "nav-active" : ""} onClick={() => setView("products")}>Ürünler</button>
+        <button className={view === "support" ? "nav-active" : ""} onClick={() => setView("support")}>Destek</button>
+      </nav>
+    </div></header>
+    <main className="shell">{view === "reports" ? <ReportsPanel money={money}/> : view === "orders" ? <OrdersPanel money={money}/>
+      : view === "products" ? <ProductAdmin money={money}/> : <SupportDesk/>}</main>
+    <footer className="shell footer"><a href="/">Mağazaya dön</a></footer>
+  </>;
+}
+
+function Storefront() {
+  const [profileName, setProfileName] = useState(readDemoProfile);
+  const [favoriteState, setFavoriteState] = useState(() => ({ name: profileName, ids: readFavorites(profileName) }));
+  const favoriteIds = favoriteState.name === profileName ? favoriteState.ids : readFavorites(profileName);
+  const cart = useCart(profileName);
+  const [productId] = useState(() => productIdFromPath(window.location.pathname));
+  const [view, setView] = useState(productId ? "product" : "catalog");
   const [categories, setCategories] = useState([]);
   const [categoryError, setCategoryError] = useState(false);
   const [searchInput, setSearchInput] = useState("");
@@ -55,14 +91,12 @@ export default function App() {
   const [products, setProducts] = useState([]);
   const [state, setState] = useState("loading");
   const [retry, setRetry] = useState(0);
+  const catalogRef = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/categories", { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error("Kategori isteği başarısız");
-        return response.json();
-      })
+      .then((response) => { if (!response.ok) throw new Error(); return response.json(); })
       .then((data) => { setCategories(data); setCategoryError(false); })
       .catch((error) => { if (error.name !== "AbortError") setCategoryError(true); });
     return () => controller.abort();
@@ -76,86 +110,129 @@ export default function App() {
   useEffect(() => {
     const controller = new AbortController();
     setState("loading");
-    const query = productQuery({ search, category, sort, page, limit: PAGE_SIZE });
-    fetch("/api/products?" + query, { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error("Ürün isteği başarısız");
-        return response.json();
-      })
+    fetch("/api/products?" + productQuery({ search, category, sort, page, limit: PAGE_SIZE }), { signal: controller.signal })
+      .then((response) => { if (!response.ok) throw new Error(); return response.json(); })
       .then((data) => { setProducts(data); setState("ready"); })
       .catch((error) => { if (error.name !== "AbortError") setState("error"); });
     return () => controller.abort();
   }, [search, category, sort, page, retry]);
+
+  useEffect(() => {
+    if (cart.orderId && view === "checkout") {
+      setView("confirmation"); setRetry((value) => value + 1); window.scrollTo(0, 0);
+    }
+  }, [cart.orderId, view]);
+
+  function navigate(next) {
+    if (productIdFromPath(window.location.pathname)) window.history.replaceState(null, "", "/");
+    cart.clearError();
+    if (next === "checkout") cart.clearOrder();
+    setView(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function enterProfile(name, copyOrders) {
+    if (copyOrders) copyGuestOrders(name);
+    setProfileName(saveDemoProfile(name));
+    setFavoriteState({ name, ids: readFavorites(name) });
+  }
+
+  function leaveProfile() {
+    clearDemoProfile();
+    setProfileName("");
+    setFavoriteState({ name: "", ids: readFavorites("") });
+  }
+
+  function toggleFavorite(id) {
+    const ids = toggleFavoriteIds(favoriteIds, id);
+    saveFavorites(ids, profileName);
+    setFavoriteState({ name: profileName, ids });
+  }
 
   function resetFilters() {
     setSearchInput(""); setSearch(""); setCategory(""); setSort("id"); setPage(1);
   }
 
   const categoryNames = new Map(categories.map((item) => [item.id, item.name]));
-  const cartQuantities = new Map((cart.cart?.items || []).map((item) => [item.product_id, item.quantity]));
-  const cartCount = [...cartQuantities.values()].reduce((sum, quantity) => sum + quantity, 0);
-  return (
-    <>
-      <header className="topbar">
-        <div className="shell header-inner">
-          <div className="brand"><span className="brand-icon"><Icon name="box" size={25}/></span> Mercek Store</div>
-          <nav className="header-nav" aria-label="Ana menü">
-            <button className={view === "catalog" ? "nav-active" : ""} onClick={() => setView("catalog")}><Icon name="grid" size={16}/> Katalog</button>
-            <button className={view === "cart" ? "nav-active" : ""} onClick={() => setView("cart")}>Sepetim ({cartCount})</button>
-            <button className={view === "orders" ? "nav-active" : ""} onClick={() => { setSelectedOrderId(null); setView("orders"); }}>Siparişler</button>
-            <button className={view === "reports" ? "nav-active" : ""} onClick={() => setView("reports")}>Raporlar</button>
-          </nav>
-        </div>
-      </header>
-      <main className="shell">
-        {cart.error && <div className="cart-alert" role="alert">{cart.error} <button onClick={cart.clearError}>Kapat</button></div>}
-        {cart.orderId && <div className="cart-alert success" role="status">Sipariş oluşturuldu. Sipariş numarası #{cart.orderId}
-          <button onClick={() => { setSelectedOrderId(cart.orderId); setView("orders"); }}>Siparişi gör</button>
-        </div>}
-        {view === "catalog" ? <>
-        <section className="hero">
-          <div className="hero-copy">
-            <div className="eyebrow"><span /> E-TİCARET KATALOĞU</div>
-            <h1>Ürünleri keşfet</h1>
-            <p>Kategorilere göz at, ürünleri ara ve stok durumlarını incele.</p>
-          </div>
-          <div className="hero-graphic" aria-hidden="true"><div className="graphic-orbit orbit-one"/><div className="graphic-orbit orbit-two"/><div className="graphic-box"><Icon name="box" size={85}/></div></div>
-        </section>
-        <section className="catalog" aria-labelledby="catalog-title">
-          <div className="section-heading"><div><div className="section-kicker">KATALOG</div><h2 id="catalog-title">Ürün listesi</h2></div></div>
-          <div className="filters">
-            <label className="search-field"><Icon name="search"/><input aria-label="Ürün ara" placeholder="Ürün ara..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} /></label>
-            <select aria-label="Kategori" value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }}>
-              <option value="">Tüm kategoriler</option>
-              {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
-            <select aria-label="Sıralama" value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }}>
-              <option value="id">Varsayılan sıralama</option>
-              <option value="price_asc">Fiyat artan</option>
-              <option value="price_desc">Fiyat azalan</option>
-              <option value="name_asc">Ada göre A-Z</option>
-              <option value="name_desc">Ada göre Z-A</option>
-            </select>
+  const quantities = new Map((cart.cart?.items || []).map((item) => [item.product_id, item.quantity]));
+  const count = [...quantities.values()].reduce((sum, quantity) => sum + quantity, 0);
+  function renderProduct(product, index) {
+    return <ProductCard key={product.id} product={product} index={index}
+      categoryName={categoryNames.get(product.category_id)} onAdd={cart.add} disabled={cart.busy || cart.loading}
+      inCart={quantities.get(product.id) || 0} favorite={favoriteIds.includes(product.id)} onFavorite={toggleFavorite}/>;
+  }
+
+  return <>
+    <header className="topbar"><div className="shell header-inner">
+      <button className="brand-button" onClick={() => navigate("catalog")} aria-label="Mercek Store ana sayfa"><Brand/></button>
+      <nav className="header-nav" aria-label="Mağaza menüsü">
+        <button className={view === "catalog" ? "nav-active" : ""} onClick={() => navigate("catalog")}>Mağaza</button>
+        <button className={view === "orders" ? "nav-active" : ""} onClick={() => navigate("orders")}>Siparişlerim</button>
+        <button className={view === "favorites" ? "nav-active" : ""} onClick={() => navigate("favorites")}>
+          <StoreIcon name="heart"/> Favorilerim ({favoriteIds.length})
+        </button>
+        <button className={view === "account" ? "nav-active" : ""} onClick={() => navigate("account")}><StoreIcon name="user"/> Hesabım</button>
+        <button className={"cart-nav " + (view === "cart" ? "nav-active" : "")} onClick={() => navigate("cart")}>
+          <StoreIcon name="cart"/> Sepetim ({count})
+        </button>
+      </nav>
+    </div></header>
+    <main className="shell">
+      {cart.error && <div className="cart-alert" role="alert">{cart.error} <button onClick={cart.clearError}>Kapat</button></div>}
+      {view === "catalog" && <>
+        <StoreHero onExplore={() => catalogRef.current?.scrollIntoView({ behavior: "smooth" })}/>
+        <section className="catalog" ref={catalogRef} aria-labelledby="catalog-title">
+          <div className="section-heading"><div><div className="section-kicker">ÜRÜN SEÇKİSİ</div><h2 id="catalog-title">Kataloğu keşfet</h2></div></div>
+          <div className="category-tabs" aria-label="Kategoriler">
+            <button className={!category ? "selected" : ""} onClick={() => { setCategory(""); setPage(1); }}>Tümü</button>
+            {categories.map((item) => <button key={item.id} className={category === String(item.id) ? "selected" : ""}
+              onClick={() => { setCategory(String(item.id)); setPage(1); }}>{item.name}</button>)}
           </div>
           {categoryError && <p className="notice">Kategoriler yüklenemedi. <button onClick={() => setRetry(retry + 1)}>Tekrar dene</button></p>}
+          <div className="filters">
+            <label className="search-field"><StoreIcon name="search"/><input aria-label="Ürün ara" placeholder="Ürün ara..."
+              value={searchInput} onChange={(event) => setSearchInput(event.target.value)}/></label>
+            <select aria-label="Sıralama" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}>
+              <option value="id">Önerilen sıralama</option>
+              <option value="price_asc">Fiyat artan</option><option value="price_desc">Fiyat azalan</option>
+              <option value="name_asc">Ada göre A-Z</option><option value="name_desc">Ada göre Z-A</option>
+            </select>
+          </div>
           {state === "loading" && <div className="message" role="status">Ürünler yükleniyor...</div>}
-          {state === "error" && <div className="message" role="alert"><h3>API’ye bağlanılamadı</h3><p>FastAPI uygulamasının çalıştığını kontrol et.</p><button onClick={() => setRetry(retry + 1)}>Tekrar dene</button></div>}
-          {state === "ready" && products.length === 0 && <div className="message"><h3>Ürün bulunamadı</h3><p>Filtreleri değiştir veya API’ye ürün ekle.</p><button onClick={resetFilters}>Filtreleri temizle</button></div>}
-          {state === "ready" && products.length > 0 && <>
-            <div className="product-grid">{products.map((product, index) => <ProductCard key={product.id} product={product} categoryName={categoryNames.get(product.category_id)} index={index}
-              onAdd={cart.add} disabled={cart.busy || cart.loading} inCart={cartQuantities.get(product.id) || 0}/>)}</div>
-          </>}
+          {state === "error" && <div className="message" role="alert">Ürünler yüklenemedi. <button onClick={() => setRetry(retry + 1)}>Tekrar dene</button></div>}
+          {state === "ready" && !products.length && <div className="message"><h3>Ürün bulunamadı</h3>
+            <button onClick={resetFilters}>Filtreleri temizle</button></div>}
+          {state === "ready" && products.length > 0 && <div className="product-grid">
+            {products.map(renderProduct)}
+          </div>}
           {state === "ready" && (page > 1 || products.length === PAGE_SIZE) && <div className="pagination">
-            <button disabled={page === 1} onClick={() => setPage(page - 1)}>Önceki</button>
-            <span>Sayfa {page}</span>
-            <button disabled={products.length < PAGE_SIZE} onClick={() => setPage(page + 1)}>Sonraki <Icon name="arrow" size={15}/></button>
+            <button disabled={page === 1} onClick={() => setPage(page - 1)}>Önceki</button><span>Sayfa {page}</span>
+            <button disabled={products.length < PAGE_SIZE} onClick={() => setPage(page + 1)}>Sonraki</button>
           </div>}
         </section>
-        </> : view === "cart" ? <CartPanel cart={cart.cart} busy={cart.busy} loading={cart.loading}
-          change={cart.change} checkout={cart.checkout} money={money} onCatalog={() => setView("catalog")}/> :
-          view === "orders" ? <OrdersPanel money={money} initialOrderId={selectedOrderId}/> : <ReportsPanel money={money}/>}
-      </main>
-      <footer className="shell footer">Mercek Store <span>·</span> Ürün yönetimi</footer>
-    </>
-  );
+      </>}
+      {view === "cart" && <CartPanel cart={cart.cart} busy={cart.busy} loading={cart.loading}
+        change={cart.change} onCheckout={() => navigate("checkout")} money={money} onCatalog={() => navigate("catalog")}/>}
+      {view === "checkout" && <CheckoutPanel cart={cart.cart} money={money} busy={cart.busy}
+        onBack={() => navigate("cart")} onConfirm={cart.checkout}/>}
+      {view === "confirmation" && <OrderConfirmation orderId={cart.orderId} money={money} onCatalog={() => navigate("catalog")}/>}
+      {view === "orders" && <CustomerOrders key={profileName} profileName={profileName} money={money} onCatalog={() => navigate("catalog")}/>}
+      {view === "product" && <ProductDetail id={productId} categoryNames={categoryNames} money={money}
+        favoriteIds={favoriteIds} onFavorite={toggleFavorite} onAdd={cart.add} inCart={quantities.get(productId) || 0}
+        busy={cart.busy || cart.loading} onCatalog={() => navigate("catalog")}/>}
+      {view === "favorites" && <FavoritesPanel ids={favoriteIds} renderProduct={renderProduct}
+        onRemove={toggleFavorite} onCatalog={() => navigate("catalog")}/>}
+      {view === "account" && <AccountPanel profileName={profileName} onEnter={enterProfile} onLeave={leaveProfile}
+        onOrders={() => navigate("orders")} onCatalog={() => navigate("catalog")}/>}
+    </main>
+    <StoreFooter brand={<Brand/>}/>
+    <SupportWidget key={profileName} profileName={profileName}/>
+  </>;
+}
+
+export default function App() {
+  if (window.location.pathname.startsWith("/bilgi/")) {
+    return <InfoPage slug={window.location.pathname.split("/")[2]} brand={<Brand/>}/>;
+  }
+  return window.location.pathname.startsWith("/admin") ? <AdminApp/> : <Storefront/>;
 }

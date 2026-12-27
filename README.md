@@ -21,6 +21,10 @@ docker compose up --build
 
 Arayüz [http://localhost:5173](http://localhost:5173), Swagger
 [http://localhost:8000/docs](http://localhost:8000/docs) adresindedir.
+Yönetim görünümü [http://localhost:5173/admin](http://localhost:5173/admin)
+adresindedir. Yönetim görünümü bu demo sürümde erişim denetimi içermez.
+Ödeme adımı seçilen yöntemi siparişe kaydeder. Gerçek para tahsil edilmez
+ve kart bilgisi toplanmaz.
 Compose ayrı bir PostgreSQL veritabanı oluşturur ve backend başlarken
 migration'ları uygular. Yerel `backend/.env` dosyası Docker imajına alınmaz.
 Veriler `postgres_data` adlı volume içinde tutulur.
