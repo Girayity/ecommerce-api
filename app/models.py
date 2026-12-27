@@ -52,6 +52,7 @@ class Order(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     total: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+    status: Mapped[str] = mapped_column(String(20), default="pending", server_default="pending")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )

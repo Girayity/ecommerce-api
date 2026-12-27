@@ -84,3 +84,52 @@ Sepette miktar, `PUT /carts/{cart_id}/items/{product_id}` ile belirlenir. Sepete
 `POST /carts/{cart_id}/checkout` sepeti kontrol eder, sipariş oluşturur, stoğu azaltır ve sepeti boşaltır. Bu işlemler tek veritabanı işlemi içinde kaydedilir. Sipariş anındaki ürün adı ve fiyatı ayrıca saklanır.
 
 Siparişleri `GET /orders` ve `GET /orders/{order_id}` ile görüntüleyebilirsin.
+
+## Sipariş durumu
+
+Yeni siparişler `pending` durumunda başlar. `PATCH /orders/{order_id}/status`
+isteğinde örneğin `{"status": "processing"}` gönderilebilir.
+
+İzin verilen akış `pending → processing → shipped → delivered` şeklindedir.
+`pending` ve `processing` durumlarından `cancelled` durumuna geçilebilir.
+İptalde mevcut ürünlerin stoğu geri eklenir. Geçersiz geçişler 409, bulunamayan
+siparişler 404 döndürür. Tanımsız durum değerleri 422 döndürür.
+
+Bu alanı eklemek için `python -m alembic upgrade head` çalıştır.
+Migration mevcut siparişleri `pending` olarak işaretler. Gerçek sipariş geçmişi
+olan bir veritabanında uygulamadan önce durumları ayrıca değerlendir.
+
+## Sipariş listeleme
+
+`GET /orders` en yeni siparişleri önce getirir. Varsayılan sayfa 1 ve
+sayfa boyutu 20'dir. `limit` en fazla 100 olabilir. `status` ile duruma göre
+filtreleyebilirsin.
+
+`GET /orders?status=processing&page=1&limit=10` örnek bir istektir.
+Geçersiz parametreler 422 döndürür. Son sayfadan sonraki istek boş liste döndürür.
+
+Listeleme siparişleri ve ilgili kalemleri toplu olarak iki sorguda getirir.
+Boş sayfada yalnızca sipariş sorgusu çalışır. Bu davranış
+`tests/test_order_queries.py` ile sorgu sayısı üzerinden doğrulanır.
+
+`created_from` ve `created_to` ile UTC tarihine göre filtreleyebilirsin.
+Her iki gün de aralığa dahildir. Tarihleri `YYYY-MM-DD` biçiminde gönder.
+Örneğin `GET /orders?created_from=2026-12-01&created_to=2026-12-31`.
+Başlangıç tarihi bitişten sonraysa istek 422 döndürür.
+
+## Satış raporu
+
+`GET /reports/sales` teslim edilmiş siparişlerin sayısını ve toplam tutarını
+döndürür. Örnek yanıt `{"order_count": 1, "total_sales": "301.00"}`.
+Teslim edilmiş sipariş yoksa her iki değer de sıfırdır. Rapor tüm zamanları
+kapsar ve ödeme tahsilatını doğrulamaz.
+
+`GET /reports/sales?created_from=2026-12-01&created_to=2026-12-31`
+ile siparişlerin oluşturulma tarihine göre UTC bazında filtreleme yapılabilir.
+İki gün de aralığa dahildir. Ters tarih aralığı 422 döndürür.
+
+## Düşük stok raporu
+
+`GET /reports/low-stock?threshold=5` stok miktarı 5 veya daha az olan
+ürünleri stok miktarına göre artan sırada getirir. Eşik varsayılan olarak 5'tir
+ve negatif olamaz.

@@ -1,5 +1,6 @@
 from decimal import Decimal
 from datetime import datetime
+from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 class CategoryCreate(BaseModel):
@@ -60,8 +61,30 @@ class OrderItemRead(BaseModel):
     quantity: int
 
 
+OrderStatus = Literal["pending", "processing", "shipped", "delivered", "cancelled"]
+
+
+class OrderStatusUpdate(BaseModel):
+    status: OrderStatus
+
+
 class OrderRead(BaseModel):
     id: int
     total: Decimal
+    status: OrderStatus
     created_at: datetime
     items: list[OrderItemRead]
+
+
+class SalesReport(BaseModel):
+    order_count: int
+    total_sales: Decimal
+
+
+class LowStockItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    stock: int
+    category_id: int
